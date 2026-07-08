@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Prompt Library</title>
+  <link rel="icon" type="image/png" href="ai-icon3.png">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --panel-3: #0b1220;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --line: #243041;
+      --primary: #3b82f6;
+      --primary-2: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
+      color: var(--text);
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .panel {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .search {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #0b1220;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search:focus,
+    input:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.18);
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: linear-gradient(180deg, var(--primary), var(--primary-2)); }
+    .btn.secondary { background: #182233; border-color: var(--line); }
+    .btn.success { background: var(--success); }
+    .btn.danger { background: var(--danger); }
+    .btn.warning { background: var(--warning); color: #111827; }
+    .btn.ghost { background: transparent; border: 1px solid var(--line); }
+    .btn.small { padding: 8px 10px; border-radius: 12px; font-size: 0.9rem; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px 6px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .prompt-list {
+      overflow: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .prompt-item {
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    }
+
+    .prompt-item:hover {
+      transform: translateY(-1px);
+      border-color: #365172;
+    }
+
+    .prompt-item.active {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.12);
+    }
+
+    .prompt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 10px;
+    }
+
+    .prompt-name {
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #c7d2fe;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .prompt-snippet {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .prompt-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      gap: 8px;
+    }
+
+    .content {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+    }
+
+    .content-header {
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .content-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .content-body {
+      display: grid;
+      grid-template-columns: minmax(300px, 440px) 1fr;
+      min-height: 0;
+    }
+
+    .form-pane,
+    .detail-pane {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .form-pane {
+      border-right: 1px solid var(--line);
+      background: rgba(255,255,255,0.015);
+    }
+
+    .section {
+      padding: 18px;
+      border-bottom: 1px solid rgba(36, 48, 65, 0.75);
+    }
+
+    .section h3 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      color: #d1d5db;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #0b1220;
+      color: var(--text);
+      outline: none;
+      resize: vertical;
+      font: inherit;
+    }
+
+    textarea { min-height: 120px; }
+    .compact textarea { min-height: 90px; }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.35;
+      margin-top: -4px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .detail-card {
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .detail-card h4 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .detail-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.5;
+      color: #e5e7eb;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 8px 0 0;
+    }
+
+    .usage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .usage-item {
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .usage-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .usage-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .empty {
+      padding: 32px 18px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 9999;
+    }
+
+    .toast {
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--success);
+      padding: 12px 14px;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      min-width: 260px;
+      animation: slideIn 0.18s ease;
+    }
+
+    .toast.error { border-left-color: var(--danger); }
+
+    .prompt-section {
+      background: rgba(37,99,235,.08);
+      border-left: 5px solid #2563eb;
+    }
+
+    .result-section {
+      background: rgba(16,185,129,.08);
+      border-left: 5px solid #10b981;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding-top: 6px;
+    }
+
+    #promptTitle,
+    #promptTag,
+    #promptTemplate,
+    #promptNotes {
+      border-color: rgba(59,130,246,.35);
+    }
+
+    #usageLabel,
+    #usageInput,
+    #usageResult,
+    #usageNotes {
+      border-color: rgba(16,185,129,.35);
+    }
+
+    .prompt-master-card {
+      background: linear-gradient(
+        135deg,
+        rgba(37,99,235,.18),
+        rgba(37,99,235,.05)
+      );
+      border: 2px solid #2563eb;
+    }
+
+    .usage-item {
+      background: rgba(16,185,129,.05);
+      border: 1px solid rgba(16,185,129,.25);
+    }
+
+    .usage-item {
+      border-left: 5px solid #10b981;
+    }
+
+    .success-tag {
+      background: rgba(16,185,129,.15);
+      color: #6ee7b7;
+      border-color: rgba(16,185,129,.3);
+    }
+
+    .context-card {
+      border-left: 4px solid #3b82f6;
+    }
+
+    .result-card {
+      border-left: 4px solid #10b981;
+    }
+
+    .notes-card {
+      border-left: 4px solid #f59e0b;
+    }
+
+    .records-divider {
+      margin: 25px 0;
+      border-top: 2px solid #334155;
+      position: relative;
+    }
+
+    @media (max-width: 1080px) {
+      .app { grid-template-columns: 1fr; }
+      .content-body { grid-template-columns: 1fr; }
+      .form-pane { border-right: none; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 640px) {
+      .toolbar, .row { grid-template-columns: 1fr; }
+      .content-actions { width: 100%; }
+      .content-actions .btn { flex: 1 1 auto; }
+      .app { padding: 10px; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel sidebar">
+      <div class="header">
+        <h1 class="title">AI Prompt Library</h1>
+        <div class="subtitle">Create, organize, edit, delete, and reuse prompt templates. Each prompt can also store multiple records of actual AI results.</div>
+        <div class="toolbar">
+          <input id="searchInput" class="search" type="text" placeholder="Search prompts by title, tag, notes, or template..." />
+          <button id="newPromptBtn" class="btn primary">+ New Prompt</button>
+        </div>
+        <div class="toolbar" style="grid-template-columns: 1fr 1fr; margin-top: 8px;">
+          <button id="exportJsonBtn" class="btn small" style="
+          background: linear-gradient(180deg, #10b981, #059669);
+          color: white;
+          border: none;
+          font-weight: 600;
+          box-shadow: 0 2px 6px rgba(16,185,129,0.25);
+        ">Export JSON</button>
+        
+        <button id="importJsonBtn" class="btn small" style="
+          background: linear-gradient(180deg, #8b5cf6, #7c3aed);
+          color: white;
+          border: none;
+          font-weight: 600;
+          box-shadow: 0 2px 6px rgba(139,92,246,0.25);
+        ">Import JSON</button>
+        </div>
+        <input id="importJsonInput" type="file" accept="application/json,.json" style="display:none;" />
+      </div>
+      <div class="stats">
+        <span id="promptCount">0 prompts</span>
+        <span id="usageCount">0 result records</span>
+      </div>
+      <div id="promptList" class="prompt-list"></div>
+    </aside>
+
+    <main class="panel content">
+      <div class="content-header">
+        <div>
+          <div class="title" id="selectedTitle">No prompt selected</div>
+          <div class="subtitle" id="selectedSubtitle">Create a new prompt or select one from the list.</div>
+        </div>
+        <div class="content-actions">
+          <button id="copyPromptBtn" class="btn success" disabled>Copy Prompt</button>
+          <button id="deletePromptBtn" class="btn danger" disabled>Delete Prompt</button>
+        </div>
+      </div>
+
+      <div class="content-body">
+        <section class="form-pane">
+          <div class="section prompt-section">
+            <h3>Prompt Details</h3>
+            <div class="field">
+              <label for="promptTitle">Title</label>
+              <input id="promptTitle" type="text" placeholder="Example: Weekly status summary prompt" />
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="promptTag">Tag / Category</label>
+                <input id="promptTag" type="text" placeholder="Example: Reporting" />
+              </div>
+              <div class="field">
+                <label for="promptUpdated">Last Saved</label>
+                <input id="promptUpdated" type="text" readonly placeholder="Not saved yet" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="promptTemplate">Prompt Template</label>
+              <textarea id="promptTemplate" placeholder="Paste your reusable AI prompt template here..."></textarea>
+              <div class="hint">This is the reusable master prompt. Use the Copy Prompt button above to copy it directly to your clipboard.</div>
+            </div>
+            <div class="field compact">
+              <label for="promptNotes">Notes</label>
+              <textarea id="promptNotes" placeholder="Optional notes, expected output format, reminders, variables to replace, etc."></textarea>
+            </div>
+            <div class="row">
+              <button id="savePromptBtn" class="btn primary">Save Prompt</button>
+              <button id="resetPromptBtn" class="btn secondary">Clear Form</button>
+            </div>
+            <div class="footer-note">All data is stored in your browser using localStorage.</div>
+          </div>
+
+          <div class="section result-section">
+            <h3>Related Result Records</h3>
+            <div class="field">
+              <label for="usageLabel">Record Title</label>
+              <input id="usageLabel" type="text" placeholder="Example: Used for SDN kickoff prep" />
+            </div>
+            <div class="field compact">
+              <label for="usageInput">Prompt Context / Inputs Used</label>
+              <textarea id="usageInput" placeholder="Optional details about what you sent with the prompt or any variables you changed."></textarea>
+            </div>
+            <div class="field">
+              <label for="usageResult">AI Result</label>
+              <textarea id="usageResult" placeholder="Paste the AI response or a cleaned-up version of the result here..."></textarea>
+            </div>
+            <div class="field compact">
+              <label for="usageNotes">Record Notes</label>
+              <textarea id="usageNotes" placeholder="Optional notes about whether the result was useful, how you used it, what to improve next time, etc."></textarea>
+            </div>
+            <div class="row">
+              <button id="saveUsageBtn" class="btn primary" disabled>Save Result Record</button>
+              <button id="resetUsageBtn" class="btn secondary">Clear Result Form</button>
+            </div>
+            <div class="footer-note">Select or save a prompt first, then attach as many related result records as you want.</div>
+          </div>
+        </section>
+
+        <section class="detail-pane">
+          <div class="section">
+            <div id="promptDetail"></div>
+          </div>
+          <div class="section">
+            <h3>Saved Result Records</h3>
+            <div id="usageList" class="usage-list"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    const STORAGE_KEY = 'aiPromptLibrary_v1';
+
+    const state = {
+      prompts: [],
+      selectedPromptId: null,
+      editingUsageId: null,
+      search: ''
+    };
+
+    const el = {
+      searchInput: document.getElementById('searchInput'),
+      newPromptBtn: document.getElementById('newPromptBtn'),
+      promptList: document.getElementById('promptList'),
+      promptCount: document.getElementById('promptCount'),
+      usageCount: document.getElementById('usageCount'),
+      selectedTitle: document.getElementById('selectedTitle'),
+      selectedSubtitle: document.getElementById('selectedSubtitle'),
+      copyPromptBtn: document.getElementById('copyPromptBtn'),
+      deletePromptBtn: document.getElementById('deletePromptBtn'),
+      promptTitle: document.getElementById('promptTitle'),
+      promptTag: document.getElementById('promptTag'),
+      promptTemplate: document.getElementById('promptTemplate'),
+      promptNotes: document.getElementById('promptNotes'),
+      promptUpdated: document.getElementById('promptUpdated'),
+      savePromptBtn: document.getElementById('savePromptBtn'),
+      resetPromptBtn: document.getElementById('resetPromptBtn'),
+      usageLabel: document.getElementById('usageLabel'),
+      usageInput: document.getElementById('usageInput'),
+      usageResult: document.getElementById('usageResult'),
+      usageNotes: document.getElementById('usageNotes'),
+      saveUsageBtn: document.getElementById('saveUsageBtn'),
+      resetUsageBtn: document.getElementById('resetUsageBtn'),
+      promptDetail: document.getElementById('promptDetail'),
+      usageList: document.getElementById('usageList'),
+      toastWrap: document.getElementById('toastWrap'),
+      exportJsonBtn: document.getElementById('exportJsonBtn'),
+      importJsonBtn: document.getElementById('importJsonBtn'),
+      importJsonInput: document.getElementById('importJsonInput')
+    };
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function nowIso() {
+      return new Date().toISOString();
+    }
+
+    function formatDateTime(value) {
+      if (!value) return '—';
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return value;
+      return d.toLocaleString();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ prompts: state.prompts }));
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        state.prompts = Array.isArray(saved.prompts) ? saved.prompts : [];
+      } catch {
+        state.prompts = [];
+      }
+
+      if (state.prompts.length && !state.selectedPromptId) {
+        state.selectedPromptId = state.prompts[0].id;
+      }
+    }
+
+    function getSelectedPrompt() {
+      return state.prompts.find(p => p.id === state.selectedPromptId) || null;
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type === 'error' ? 'error' : ''}`.trim();
+      toast.textContent = message;
+      el.toastWrap.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2200);
+    }
+
+    async function copyText(text) {
+      if (!text) {
+        showToast('There is no prompt text to copy yet.', 'error');
+        return;
+      }
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.style.position = 'fixed';
+          temp.style.left = '-9999px';
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+        }
+        showToast('Prompt copied to clipboard successfully.');
+      } catch {
+        showToast('Copy failed. Your browser may be blocking clipboard access.', 'error');
+      }
+    }
+
+    function clearPromptForm() {
+      state.selectedPromptId = null;
+      el.promptTitle.value = '';
+      el.promptTag.value = '';
+      el.promptTemplate.value = '';
+      el.promptNotes.value = '';
+      el.promptUpdated.value = '';
+      clearUsageForm();
+      render();
+      el.promptTitle.focus();
+    }
+
+    function clearUsageForm() {
+      state.editingUsageId = null;
+      el.usageLabel.value = '';
+      el.usageInput.value = '';
+      el.usageResult.value = '';
+      el.usageNotes.value = '';
+      el.saveUsageBtn.textContent = 'Save Result Record';
+    }
+
+    function populatePromptForm(prompt) {
+      if (!prompt) return;
+      el.promptTitle.value = prompt.title || '';
+      el.promptTag.value = prompt.tag || '';
+      el.promptTemplate.value = prompt.template || '';
+      el.promptNotes.value = prompt.notes || '';
+      el.promptUpdated.value = formatDateTime(prompt.updatedAt || prompt.createdAt);
+      clearUsageForm();
+    }
+
+    function populateUsageForm(usage) {
+      if (!usage) return;
+      state.editingUsageId = usage.id;
+      el.usageLabel.value = usage.label || '';
+      el.usageInput.value = usage.input || '';
+      el.usageResult.value = usage.result || '';
+      el.usageNotes.value = usage.notes || '';
+      el.saveUsageBtn.textContent = 'Update Result Record';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function filteredPrompts() {
+      const q = state.search.trim().toLowerCase();
+      if (!q) return [...state.prompts].sort(sortByUpdatedDesc);
+
+      return state.prompts
+        .filter(p => {
+          const haystack = [p.title, p.tag, p.template, p.notes].join(' ').toLowerCase();
+          return haystack.includes(q);
+        })
+        .sort(sortByUpdatedDesc);
+    }
+
+    function sortByUpdatedDesc(a, b) {
+      return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
+    }
+
+    function renderSidebar() {
+      const prompts = filteredPrompts();
+      const totalUsages = state.prompts.reduce((sum, p) => sum + (Array.isArray(p.usages) ? p.usages.length : 0), 0);
+
+      el.promptCount.textContent = `${prompts.length} prompt${prompts.length === 1 ? '' : 's'}`;
+      el.usageCount.textContent = `${totalUsages} result record${totalUsages === 1 ? '' : 's'}`;
+
+      if (!prompts.length) {
+        el.promptList.innerHTML = `<div class="empty">${state.search ? 'No prompts match your search.' : 'No prompts yet. Click + New Prompt to create your first one.'}</div>`;
+        return;
+      }
+
+      el.promptList.innerHTML = prompts.map(prompt => {
+        const usageCount = Array.isArray(prompt.usages) ? prompt.usages.length : 0;
+        const snippetRaw = (prompt.template || '').replace(/\n/g, ' ');
+        const snippet = escapeHtml(snippetRaw.length > 200 ? snippetRaw.slice(0, 200) + '…' : snippetRaw);
+
+        return `
+          <div class="prompt-item ${prompt.id === state.selectedPromptId ? 'active' : ''}" data-prompt-id="${prompt.id}">
+            <div class="prompt-top">
+              <div class="prompt-name">${escapeHtml(prompt.title || 'Untitled Prompt')}</div>
+              ${prompt.tag ? `<span class="tag">${escapeHtml(prompt.tag)}</span>` : ''}
+            </div>
+            <div class="prompt-snippet">${snippet || 'No prompt template saved yet.'}</div>
+            <div class="prompt-meta">
+              <span>${usageCount} result record${usageCount === 1 ? '' : 's'}</span>
+              <span>${formatDateTime(prompt.updatedAt || prompt.createdAt)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      el.promptList.querySelectorAll('[data-prompt-id]').forEach(node => {
+        node.addEventListener('click', () => {
+          state.selectedPromptId = node.getAttribute('data-prompt-id');
+          const prompt = getSelectedPrompt();
+          populatePromptForm(prompt);
+          render();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const prompt = getSelectedPrompt();
+      const hasPrompt = !!prompt;
+
+      el.copyPromptBtn.disabled = !hasPrompt;
+      el.deletePromptBtn.disabled = !hasPrompt;
+      el.saveUsageBtn.disabled = !hasPrompt;
+
+      if (!prompt) {
+        el.selectedTitle.textContent = 'No prompt selected';
+        el.selectedSubtitle.textContent = 'Create a new prompt or select one from the list.';
+        el.promptDetail.innerHTML = `<div class="empty">Select a prompt to view details and manage related AI result records.</div>`;
+        el.usageList.innerHTML = `<div class="empty">No result records to show.</div>`;
+        return;
+      }
+
+      const usageCount = Array.isArray(prompt.usages) ? prompt.usages.length : 0;
+      el.selectedTitle.textContent = prompt.title || 'Untitled Prompt';
+      el.selectedSubtitle.textContent = `${usageCount} related result record${usageCount === 1 ? '' : 's'} • Last saved ${formatDateTime(prompt.updatedAt || prompt.createdAt)}`;
+
+      el.promptDetail.innerHTML = `
+        <div class="detail-card prompt-master-card">
+          <h4>Prompt Template</h4>
+          <div class="detail-text">${escapeHtml(prompt.template || 'No prompt template saved yet.')}</div>
+          <div class="detail-meta">
+            ${prompt.tag ? `<span>Tag: ${escapeHtml(prompt.tag)}</span>` : '<span>No tag</span>'}
+            <span>Created: ${formatDateTime(prompt.createdAt)}</span>
+            <span>Updated: ${formatDateTime(prompt.updatedAt || prompt.createdAt)}</span>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4>Notes</h4>
+          <div class="detail-text">${escapeHtml(prompt.notes || 'No notes saved.')}</div>
+        </div>
+      `;
+
+      const usages = [...(prompt.usages || [])].sort(sortByUpdatedDesc);
+
+      if (!usages.length) {
+        el.usageList.innerHTML = `<div class="empty">No result records saved for this prompt yet.</div>`;
+        return;
+      }
+
+      el.usageList.innerHTML = usages.map(usage => `
+        <div class="usage-item">
+          <div class="usage-head">
+            <div>
+              <div class="prompt-name">${escapeHtml(usage.label || 'Untitled result record')}</div>
+              <div class="detail-meta">
+                <span>Saved: ${formatDateTime(usage.updatedAt || usage.createdAt)}</span>
+              </div>
+            </div>
+            <div class="usage-actions">
+              <button class="btn secondary small" data-action="edit-usage" data-usage-id="${usage.id}" style="
+                background:linear-gradient(180deg,#3b82f6,#2563eb);
+                color:white;
+                border:none;
+                font-weight:600;
+              ">Edit</button>
+              <button class="btn secondary small" data-action="delete-usage" data-usage-id="${usage.id}"" style="
+                background:linear-gradient(180deg,#ef4444,#dc2626);
+                color:white;
+                border:none;
+                font-weight:600;"
+                >Delete</button>
+            </div>
+          </div>
+
+          <div class="detail-card">
+            <h4>Context / Inputs Used</h4>
+            <div class="detail-text">${escapeHtml(usage.input || 'No context saved.')}</div>
+          </div>
+
+          <div class="detail-card">
+            <h4>AI Result</h4>
+            <div class="detail-text">${escapeHtml(usage.result || 'No result saved.')}</div>
+          </div>
+
+          <div class="detail-card">
+            <h4>Notes</h4>
+            <div class="detail-text">${escapeHtml(usage.notes || 'No notes saved.')}</div>
+          </div>
+        </div>
+      `).join('');
+
+      el.usageList.querySelectorAll('[data-action="edit-usage"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const usage = prompt.usages.find(u => u.id === btn.getAttribute('data-usage-id'));
+          populateUsageForm(usage);
+        });
+      });
+
+      el.usageList.querySelectorAll('[data-action="delete-usage"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          deleteUsage(btn.getAttribute('data-usage-id'));
+        });
+      });
+    }
+
+    function render() {
+      renderSidebar();
+      renderDetail();
+
+      const prompt = getSelectedPrompt();
+      if (prompt) {
+        el.promptUpdated.value = formatDateTime(prompt.updatedAt || prompt.createdAt);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;')
+        .replace(/\n/g, '<br>');
+    }
+
+    function savePrompt() {
+      const title = el.promptTitle.value.trim();
+      const tag = el.promptTag.value.trim();
+      const template = el.promptTemplate.value.trim();
+      const notes = el.promptNotes.value.trim();
+
+      if (!title) {
+        showToast('Please enter a title for the prompt.', 'error');
+        el.promptTitle.focus();
+        return;
+      }
+
+      if (!template) {
+        showToast('Please enter the prompt template text.', 'error');
+        el.promptTemplate.focus();
+        return;
+      }
+
+      const timestamp = nowIso();
+      let prompt = getSelectedPrompt();
+
+      if (prompt) {
+        prompt.title = title;
+        prompt.tag = tag;
+        prompt.template = template;
+        prompt.notes = notes;
+        prompt.updatedAt = timestamp;
+      } else {
+        prompt = {
+          id: uid('prompt'),
+          title,
+          tag,
+          template,
+          notes,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          usages: []
+        };
+        state.prompts.unshift(prompt);
+        state.selectedPromptId = prompt.id;
+      }
+
+      saveState();
+      populatePromptForm(prompt);
+      render();
+      showToast('Prompt saved successfully.');
+    }
+
+    function deletePrompt() {
+      const prompt = getSelectedPrompt();
+      if (!prompt) return;
+
+      const ok = window.confirm(`Delete prompt "${prompt.title || 'Untitled Prompt'}" and all of its related result records?`);
+      if (!ok) return;
+
+      state.prompts = state.prompts.filter(p => p.id !== prompt.id);
+      state.selectedPromptId = state.prompts[0]?.id || null;
+      saveState();
+
+      if (state.selectedPromptId) {
+        populatePromptForm(getSelectedPrompt());
+      } else {
+        clearPromptForm();
+      }
+
+      render();
+      showToast('Prompt deleted successfully.');
+    }
+
+    function saveUsage() {
+      const prompt = getSelectedPrompt();
+
+      if (!prompt) {
+        showToast('Save or select a prompt first.', 'error');
+        return;
+      }
+
+      const label = el.usageLabel.value.trim();
+      const input = el.usageInput.value.trim();
+      const result = el.usageResult.value.trim();
+      const notes = el.usageNotes.value.trim();
+
+      if (!label) {
+        showToast('Please enter a title for the result record.', 'error');
+        el.usageLabel.focus();
+        return;
+      }
+
+      if (!result) {
+        showToast('Please enter the AI result text.', 'error');
+        el.usageResult.focus();
+        return;
+      }
+
+      const timestamp = nowIso();
+      let usage = prompt.usages.find(u => u.id === state.editingUsageId);
+
+      if (usage) {
+        usage.label = label;
+        usage.input = input;
+        usage.result = result;
+        usage.notes = notes;
+        usage.updatedAt = timestamp;
+      } else {
+        usage = {
+          id: uid('usage'),
+          label,
+          input,
+          result,
+          notes,
+          createdAt: timestamp,
+          updatedAt: timestamp
+        };
+
+        if (!Array.isArray(prompt.usages)) prompt.usages = [];
+        prompt.usages.unshift(usage);
+      }
+
+      prompt.updatedAt = timestamp;
+      saveState();
+      clearUsageForm();
+      render();
+      showToast('Result record saved successfully.');
+    }
+
+    function deleteUsage(usageId) {
+      const prompt = getSelectedPrompt();
+      if (!prompt) return;
+
+      const usage = prompt.usages.find(u => u.id === usageId);
+      if (!usage) return;
+
+      const ok = window.confirm(`Delete result record "${usage.label || 'Untitled result record'}"?`);
+      if (!ok) return;
+
+      prompt.usages = prompt.usages.filter(u => u.id !== usageId);
+      prompt.updatedAt = nowIso();
+
+      if (state.editingUsageId === usageId) clearUsageForm();
+
+      saveState();
+      render();
+      showToast('Result record deleted successfully.');
+    }
+
+    function bindEvents() {
+      el.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderSidebar();
+      });
+
+      el.newPromptBtn.addEventListener('click', clearPromptForm);
+
+      el.savePromptBtn.addEventListener('click', savePrompt);
+
+      el.resetPromptBtn.addEventListener('click', () => {
+        const prompt = getSelectedPrompt();
+
+        if (prompt) {
+          populatePromptForm(prompt);
+          showToast('Prompt form reset to the selected prompt values.');
+        } else {
+          clearPromptForm();
+          showToast('Prompt form cleared.');
+        }
+      });
+
+      el.copyPromptBtn.addEventListener('click', () => {
+        const prompt = getSelectedPrompt();
+        copyText(prompt?.template || '');
+      });
+
+      el.deletePromptBtn.addEventListener('click', deletePrompt);
+
+      el.saveUsageBtn.addEventListener('click', saveUsage);
+
+      el.resetUsageBtn.addEventListener('click', () => {
+        clearUsageForm();
+        showToast('Result form cleared.');
+      });
+
+      el.exportJsonBtn.addEventListener('click', exportJson);
+
+      el.importJsonBtn.addEventListener('click', () => {
+        el.importJsonInput.value = ''; // allow re-importing the same file
+        el.importJsonInput.click();
+      });
+
+      el.importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        importJson(file);
+      });
+    }
+
+    function exportJson() {
+  try {
+    const payload = {
+      exportedAt: nowIso(),
+      version: 1,
+      storageKey: STORAGE_KEY,
+      prompts: state.prompts
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    a.href = url;
+    a.download = `ai-prompt-library_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${state.prompts.length} prompt${state.prompts.length === 1 ? '' : 's'} to JSON.`);
+  } catch (err) {
+    console.error(err);
+    showToast('Export failed. See console for details.', 'error');
+  }
+}
+
+function importJson(file) {
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const incoming = Array.isArray(parsed) ? parsed : parsed.prompts;
+
+      if (!Array.isArray(incoming)) {
+        showToast('Invalid file: no "prompts" array found.', 'error');
+        return;
+      }
+
+      // Basic shape validation
+      const valid = incoming.filter(p => p && typeof p === 'object' && typeof p.title === 'string');
+      if (!valid.length) {
+        showToast('No valid prompts found in the file.', 'error');
+        return;
+      }
+
+      const mode = window.confirm(
+        `Import ${valid.length} prompt${valid.length === 1 ? '' : 's'}?\n\n` +
+        `OK = MERGE with your existing ${state.prompts.length} prompt${state.prompts.length === 1 ? '' : 's'} (duplicates by ID get new IDs).\n` +
+        `Cancel = REPLACE all existing prompts.`
+      );
+
+      if (mode) {
+        // MERGE: reassign IDs if they collide with existing ones
+        const existingIds = new Set(state.prompts.map(p => p.id));
+        const normalized = valid.map(p => {
+          const clone = { ...p };
+          if (!clone.id || existingIds.has(clone.id)) clone.id = uid('prompt');
+          existingIds.add(clone.id);
+          if (!Array.isArray(clone.usages)) clone.usages = [];
+          clone.usages = clone.usages.map(u => ({
+            ...u,
+            id: u.id || uid('usage')
+          }));
+          clone.createdAt = clone.createdAt || nowIso();
+          clone.updatedAt = clone.updatedAt || clone.createdAt;
+          return clone;
+        });
+        state.prompts = [...normalized, ...state.prompts];
+        showToast(`Merged ${normalized.length} prompt${normalized.length === 1 ? '' : 's'}.`);
+      } else {
+        // REPLACE
+        const confirmReplace = window.confirm(
+          `This will DELETE all ${state.prompts.length} existing prompt${state.prompts.length === 1 ? '' : 's'} and replace them with the imported data.\n\nAre you sure?`
+        );
+        if (!confirmReplace) {
+          showToast('Import cancelled.', 'error');
+          return;
+        }
+        state.prompts = valid.map(p => ({
+          ...p,
+          id: p.id || uid('prompt'),
+          usages: Array.isArray(p.usages) ? p.usages.map(u => ({ ...u, id: u.id || uid('usage') })) : [],
+          createdAt: p.createdAt || nowIso(),
+          updatedAt: p.updatedAt || p.createdAt || nowIso()
+        }));
+        showToast(`Replaced library with ${valid.length} prompt${valid.length === 1 ? '' : 's'}.`);
+      }
+
+      state.selectedPromptId = state.prompts[0]?.id || null;
+      saveState();
+
+      if (state.selectedPromptId) {
+        populatePromptForm(getSelectedPrompt());
+      } else {
+        clearPromptForm();
+      }
+      render();
+    } catch (err) {
+      console.error(err);
+      showToast('Import failed: file is not valid JSON.', 'error');
+    }
+  };
+  reader.onerror = () => showToast('Could not read the selected file.', 'error');
+  reader.readAsText(file);
+}
+
+    loadState();
+    bindEvents();
+
+    if (state.selectedPromptId) {
+      populatePromptForm(getSelectedPrompt());
+    }
+
+    render();
+  </script>
+</body>
+</html>
